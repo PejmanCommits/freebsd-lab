@@ -255,3 +255,17 @@ summary{font-size:16px;font-weight:600}
 .group{text-align:left}
 @media(min-width:1001px) and (max-width:1390px){.group{font-size:11.5px;gap:5px}}
 @media(max-width:1000px){.roadmap,.incident{min-height:calc(100dvh - var(--bar) - 24px)}}
+.live-controls .versions{margin:6px 0 0;justify-content:center;gap:6px 14px}
+.live-controls label{background:none;border:0;text-transform:none;letter-spacing:0;padding:0;white-space:normal}
+.live-controls select{max-width:100%}
+.live-controls output{color:var(--ink);font-size:12px}
+.live-terminal small{display:block;color:#dbd4cc;border-top:1px solid #ffffff30;padding-top:7px;margin-top:8px;line-height:1.45}
+.live-terminal pre{animation:enter .22s ease-out}
+.live-terminal button:hover{color:white}
+.reference{padding:10px 0 0;border:0}
+.reference summary,.solution summary{font-size:12px}
+.reference .console{margin-top:8px;font-size:12px;width:100%;padding:10px}
+#zoom .stage:has(.live-controls){height:auto;min-height:100%}
+.visual:has(.live-controls) .node span{max-width:68px}
+.visual:has(.live-controls){gap:10px}
+@media(max-height:820px){.live-terminal{padding:10px 14px;font-size:12px}.live-controls{padding:8px}.live-terminal small{font-size:11px}}

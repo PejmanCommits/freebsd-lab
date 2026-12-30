@@ -8,7 +8,7 @@ try{saved=JSON.parse(localStorage.freebsdLab||'{}')}catch{}
 saved.done??=[]
 saved.tasks??={}
 function save(){try{localStorage.freebsdLab=JSON.stringify(saved)}catch{}}
-let l,step,page,opened=new Set(),paused=false,answer=null
+let l,step,page,demo,opened=new Set(),paused=false,answer=null
 const address=(id,s=0)=>'#/learn/'+(id+1)+'/'+(s+1)
 const go=(id,s=0)=>{location.hash=address(id,s)}
 function header(){
@@ -44,6 +44,7 @@ const item=Number(id)-1
 if(page!=='Learn')id=s=undefined
 l=lessons[(id||saved.id+1)-1]||lessons[0]
 step=[1,2,3,4,5].includes(+s)?+s-1:id?0:saved.step||0
+demo=initialDemo(l.id,step)
 saved.id=l.id;saved.step=step;save()
 answer=null;paused=false
 opened.add(l.group)
@@ -65,14 +66,14 @@ return `<div class="flow">${l.flow.map((label,i)=>`<button onclick="go(${l.id},$
 function scene(){
 let cmd=l.steps[step]?.[4]
 return `<div class="stage"><div class="tools"><button title="Replay animation (R)" onclick="replay()">${icon('replay')} Replay</button><button class="pause" aria-label="${paused?'Play':'Pause'} animation" onclick="pauseScene()">${icon(paused?'play':'pause')}</button><button aria-label="${$('#zoom').open?'Close':'Expand'} diagram" onclick="zoomScene()">${icon($('#zoom').open?'close':'expand')}</button></div>
-<div class="visual">${diagram()}${playground()}${cmd?`<div class="console"><div>EXAMPLE · ${l.id===22&&[1,2].includes(step)?'lab.pf':'FreeBSD'}<button aria-label="Copy example" onclick="copyCode(this)">${icon('copy')}</button></div><code>${esc(cmd)}</code><pre>${esc(l.steps[step][5])}</pre></div>`:''}</div>
+<div class="visual">${diagram()}${playground()}${demo?demoTerminal(exampleFor(demo)):cmd?`<div class="console"><div>EXAMPLE · ${l.id===22&&[1,2].includes(step)?'lab.pf':'FreeBSD'}<button aria-label="Copy example" onclick="copyCode(this)">${icon('copy')}</button></div><code>${esc(cmd)}</code><pre>${esc(l.steps[step][5])}</pre></div>`:''}</div>
 <div class="fig">FIG. ${pad(l.id+1)}.${step+1} &nbsp; / &nbsp; ${step===4?'Recap':l.flow[step]}</div></div>`
 }
 async function copyCode(el){
 const code=el.closest('.console').querySelector('code')
 try{await navigator.clipboard.writeText(code.textContent);el.innerHTML=icon('check')}catch{window.getSelection().selectAllChildren(code)}
 }
-function replay(){paused=false;document.body.classList.remove('paused');document.querySelectorAll('.stage').forEach(el=>el.outerHTML=scene())}
+function replay(){demo=initialDemo(l.id,step);paused=false;document.body.classList.remove('paused');document.querySelectorAll('.stage').forEach(el=>el.outerHTML=scene())}
 function pauseScene(){paused=!paused;document.body.classList.toggle('paused',paused);document.querySelectorAll('.pause').forEach(b=>{b.innerHTML=icon(paused?'play':'pause');b.ariaLabel=(paused?'Play':'Pause')+' animation'})}
 function zoomScene(){const z=$('#zoom');if(z.open){z.close();return}z.showModal();z.innerHTML=scene()}
 function learn(){
@@ -89,7 +90,7 @@ guide()
 function guide(){
 const s=l.steps[step],quiz=step===4,passed=answer===l.correct
 $('.guide').innerHTML=`<div class="row"><strong>Step ${pad(step+1)} / 05</strong><label>${['Intro','Explore','Explore','Apply','Quiz'][step]}</label></div>
-<div class="reading">${quiz?`<h2>${l.question}</h2>${l.answers.map((a,i)=>`<button class="choice ${a===answer?passed?'yes':'no':''}" onclick="choose(${i})">${esc(a)}</button>`).join('')}${answer?`<p role="status">${passed?'Correct! '+l.why:'Try again. Review the diagram or go back a step.'}</p>`:''}`:`<h2>${s[1]}</h2>${s[2].split('\n\n').map(p=>'<p>'+esc(p)+'</p>').join('')}<div class="idea"><strong>${icon('bulb',18)} Key idea</strong>${esc(s[3])}</div>${l.id===1&&!step?'<a target="_blank" rel="noopener" href="https://www.freebsd.org/where/">Download FreeBSD ↗</a>':''}`}</div>
+<div class="reading">${quiz?`<h2>${l.question}</h2>${l.answers.map((a,i)=>`<button class="choice ${a===answer?passed?'yes':'no':''}" onclick="choose(${i})">${esc(a)}</button>`).join('')}${answer?`<p role="status">${passed?'Correct! '+l.why:'Try again. Review the diagram or go back a step.'}</p>`:''}`:`<h2>${s[1]}</h2>${s[2].split('\n\n').map(p=>'<p>'+esc(p)+'</p>').join('')}<div class="idea"><strong>${icon('bulb',18)} Key idea</strong>${esc(s[3])}</div>${demo?`<details class="reference"><summary>${l.id===22&&[1,2].includes(step)?'Original lab.pf rule':'Original lesson example'}</summary><div class="console"><div>REFERENCE<button aria-label="Copy reference" onclick="copyCode(this)">${icon('copy')}</button></div><code>${esc(s[4])}</code><pre>${esc(s[5])}</pre></div></details>`:''}${l.id===1&&!step?'<a target="_blank" rel="noopener" href="https://www.freebsd.org/where/">Download FreeBSD ↗</a>':''}`}</div>
 <div class="actions"><button onclick="move(-1)" ${step===0&&!l.id?'disabled':''}>${icon('back')} Back</button><button class="primary" onclick="move(1)" ${quiz&&!passed&&!saved.done.includes(l.id)?'disabled':''}>${quiz?l.id===lessons.length-1?'Review progress':'Next lesson':'Next step'} ${icon('arrow')}</button></div><div class="hint">${icon('keyboard',15)} <kbd>←</kbd><kbd>→</kbd> step <kbd>R</kbd> replay <kbd>Space</kbd> pause</div>`
 }
 function choose(i){answer=l.answers[i];if(answer===l.correct&&!saved.done.includes(l.id)){saved.done.push(l.id);save();sidebar();centerLesson();learn()}else guide()}

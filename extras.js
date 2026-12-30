@@ -59,7 +59,7 @@ const caption={Practice:'Type commands from the lessons in a guided simulator. N
 main.innerHTML=`<section class="extra"><div class="row"><h1>${page}</h1><a href="#/path">Learning path ↗</a></div><p>${caption[page]}</p><div id="body"></div></section>`
 if(page==='Practice'){
 if(drills[item])drill=item
-$('#body').innerHTML=`<div class="summary">${saved.done.length} of ${lessons.length} quizzes passed · <span id="score"></span></div><select aria-label="Select exercise" onchange="drill=+this.value;practice()">${drills.map(([id],i)=>`<option value="${i}">${pad(i+1)} · ${lessons[id].title}</option>`).join('')}</select><div id="practice"></div><h2>On-call simulations</h2><div class="review">${incidents.map(([t],i)=>`<a href="#/incident/${i+1}">${pad(i+1)} · ${t}</a>`).join('')}</div><h2>Review lessons</h2><div class="review">${lessons.map(x=>`<a href="${address(x.id,4)}">${saved.done.includes(x.id)?'✓':'○'} ${x.title}</a>`).join('')}</div><details class="reset"><summary>Reset course progress</summary><p>This clears saved quizzes, command scores, case scores and lab checklists in this browser.</p><button class="primary" onclick="resetCourse()">Clear progress and start over</button></details>`
+$('#body').innerHTML=`<div class="summary">${saved.done.length} of ${lessons.length} quizzes passed · <span id="score"></span></div><select aria-label="Select exercise" onchange="drill=+this.value;practice(true)">${drills.map(([id],i)=>`<option value="${i}">${pad(i+1)} · ${lessons[id].title}</option>`).join('')}</select><div id="practice"></div><h2>On-call simulations</h2><div class="review">${incidents.map(([t],i)=>`<a href="#/incident/${i+1}">${pad(i+1)} · ${t}</a>`).join('')}</div><h2>Review lessons</h2><div class="review">${lessons.map(x=>`<a href="${address(x.id,4)}">${saved.done.includes(x.id)?'✓':'○'} ${x.title}</a>`).join('')}</div><details class="reset"><summary>Reset course progress</summary><p>This clears saved quizzes, command scores, case scores and lab checklists in this browser.</p><button class="primary" onclick="resetCourse()">Clear progress and start over</button></details>`
 practice()
 }else if(page==='Labs'){
 $('#body').innerHTML=projects.map(([title,id,prep,tasks],i)=>`<details id="lab-${i}" ${i===(projects[item]?item:0)?'open':''}><summary>${pad(i+1)}. ${title}</summary><p>${prep}</p><a href="${address(id)}">Open lesson ↗</a>${tasks.map((v,j)=>`<label><input type="checkbox" ${saved.tasks[i+'-'+j]?'checked':''} onchange="saved.tasks['${i}-${j}']=this.checked;save()">${esc(v)}</label>`).join('')}</details>`).join('')
@@ -76,12 +76,13 @@ return links?'<h2>'+g+'</h2>'+links:''
 };input.oninput()
 }
 }
-function practice(){
+function practice(keepExample=false){
+const showExample=keepExample && $('.solution')?.open
 saved.drills??=[]
 $('#score').textContent=saved.drills.length+' of '+drills.length+' exercises solved'
 $('select').value=drill
 let [id,task,j]=drills[drill],s=lessons[id].steps[j],cmd=s[4].replaceAll('¦','|')
-$('#practice').innerHTML=`<h2>${task}</h2><form class="console"><div>SIMULATION · EXERCISE ${pad(drill+1)} / ${drills.length}</div><div class="prompt">❯ <input aria-label="Enter command" autocomplete="off" spellcheck="false" placeholder="Type a command"></div><pre role="status"></pre></form><div class="actions"><button id="hint">Hint</button><button id="run" class="primary">Check command ${icon('arrow')}</button></div><div id="help"></div><a href="${address(id,j)}">Review lesson ↗</a>`
+$('#practice').innerHTML=`<h2>${task}</h2><form class="console"><div>SIMULATION · EXERCISE ${pad(drill+1)} / ${drills.length}</div><div class="prompt">❯ <input aria-label="Enter command" autocomplete="off" spellcheck="false" placeholder="Type a command"></div><pre role="status"></pre></form><div class="actions"><button id="hint">Hint</button><button id="run" class="primary">Check command ${icon('arrow')}</button></div><div id="help"></div><details class="solution" ${showExample?'open':''}><summary>Show command and sample output</summary>${demoTerminal({command:cmd,output:s[5]||'No output on success.',note:s[3]})}</details><a href="${address(id,j)}">Review lesson ↗</a>`
 let input=$('form input'),solved=false
 $('#hint').onclick=()=>$('#help').textContent=s[3]+' Start with '+cmd.split(' ')[0]+'.'
 $('#run').onclick=()=>$('form').requestSubmit()
@@ -99,17 +100,14 @@ solved=true;input.readOnly=true;$('#run').textContent=drill===drills.length-1?'S
 }
 function playground(){
 if(step===4)return ''
+if(demo)return demoControls(demo)
 if(experiments[l.id])return experiment()
 let widget=''
 if(l.id===4)widget=`<b>Working directory</b><div class="versions"><output>/home/learner</output></div>${['cd /etc','cd ..','cd'].map(cmd=>'<button onclick="pathDemo(this)">'+cmd+'</button>').join('')}`
-if(l.id===6)widget=`<b>Inspect the pipeline</b><div class="versions"><select aria-label="Pipeline stage" onchange="pipeDemo(this)"><option>1 · Input</option><option>2 · grep "^/"</option><option>3 · wc -l</option></select><pre># Shells\n/bin/sh\n/bin/csh</pre></div>`
-if(l.id===13)widget=`<b>Route lookup · 10.0.2.15/24</b><div class="versions"><select aria-label="Destination" onchange="routeDemo(this)"><option>127.0.0.1</option><option>10.0.2.35</option><option>192.0.2.1</option></select><output>lo0 · loopback</output></div>`
 if(l.id===17)widget=`<b>Two-way mirror · toggle a disk failure</b><div class="versions"><button onclick="mirrorDemo(this)">Disk A</button><button onclick="mirrorDemo(this)">Disk B</button></div><output>ONLINE · two copies</output>`
-if(l.id===30)widget=`<b>Trial boot into before-test</b><div class="versions">Now (N) <em>default</em> Next (R) <select onchange="this.blur()" aria-label="Default boot environment"><option>default</option><option>before-test</option></select></div><button onclick="bootDemo(this)">Boot once</button><button onclick="bootDemo(this)">Normal reboot</button>`
 
 if(l.id===9)widget=`<b>Try a mode</b><div class="bits">${['Owner','Group','Others'].map((g,i)=>`<div>${g}<div>${[4,2,1].map((v,j)=>`<button onclick="this.classList.toggle('set');modeBits(this)" class="${(i===0?j<2:step<2&&!j)?'set':''}" aria-label="${g} ${['read','write','execute'][j]}">${'rwx'[j]}</button>`).join('')}</div></div>`).join('')}</div><output>${step<2?'644 · rw-r--r--':'600 · rw-------'}</output>`
 if(l.id===18)widget=`<b>Snapshot simulator</b><div class="versions"><span>Live file<br><em>one</em></span><span>@before<br><em>—</em></span><span>Recovered<br><em>—</em></span></div><button onclick="snapshot(this,1)">Capture</button><button disabled onclick="snapshot(this,2)">Edit</button><button disabled onclick="snapshot(this,3)">Restore copy</button><button aria-label="Reset snapshot" onclick="snapshot(this,0)">${icon('replay',13)}</button>`
-if(l.id===22)widget=`<b>New inbound TCP to this host</b><div class="versions"><select aria-label="Source" onchange="packet(this)"><option>192.0.2.5</option><option>192.0.2.6</option></select><select aria-label="Port" onchange="packet(this)"><option>8080</option><option>80</option></select><output>PASS</output></div><small>Using both rules in lesson order</small>`
 if(l.id===11||l.id===31)widget=`<b>Service simulator</b><div class="versions"><span>Boot policy<br><em>Disabled</em></span><span>Process<br><em>Stopped</em></span></div><button onclick="serviceDemo(this,0)">Enable</button><button onclick="serviceDemo(this,1)">Start</button><button onclick="serviceDemo(this,2)">Reboot VM</button>`
 return widget?'<div class="widget">'+widget+'</div>':''
 }
@@ -122,10 +120,6 @@ function snapshot(el,n){
 let root=el.closest('.widget')
 root.querySelectorAll('em').forEach((a,i)=>a.textContent=[n>1?'two':'one',n?'one':'—',n===3?'one':'—'][i])
 root.querySelectorAll('button').forEach((b,i)=>b.disabled=i<3&&i!==n)
-}
-function packet(el){
-let root=el.closest('.widget')
-root.querySelector('output').textContent=[...root.querySelectorAll('select')].every(s=>!s.selectedIndex)?'PASS':'BLOCK'
 }
 function serviceDemo(el,n){
 let [policy,state]=el.closest('.widget').querySelectorAll('em')
@@ -140,21 +134,97 @@ let root=el.closest('.widget'),state=root.querySelector('output')
 let next=el.textContent.slice(3)
 state.textContent=next==='..'?state.textContent.split('/').slice(0,-1).join('/')||'/':next||'/home/learner'
 }
-function pipeDemo(el){
-let root=el.closest('.widget')
-root.querySelector('pre').textContent=['# Shells\n/bin/sh\n/bin/csh','/bin/sh\n/bin/csh','2'][el.selectedIndex]
-}
-function routeDemo(el){
-let root=el.closest('.widget')
-root.querySelector('output').textContent=['lo0 · loopback','vtnet0 · direct','via 10.0.2.2 · default'][el.selectedIndex]
-}
 function mirrorDemo(el){
 el.classList.toggle('failed')
 let root=el.closest('.widget')
 root.querySelector('output').textContent=['ONLINE · two copies','DEGRADED · one copy','UNAVAILABLE · no readable copy'][root.querySelectorAll('.failed').length]
 }
-function bootDemo(el){
-let root=el.closest('.widget')
-let active=root.querySelector('em'),next=root.querySelector('select')
-if(el.textContent==='Boot once'){active.textContent='before-test'}else active.textContent=next.value
+
+// The same model feeds the compact result and the simulated terminal.
+// All input values are selected from fixed lists, never run in a shell.
+const demoFields = {
+  6: [['Pipeline stage', ['1 · Input','2 · grep "^/"','3 · wc -l','4 · Save & read']]],
+  13: [['Destination', ['127.0.0.1','10.0.2.35','192.0.2.1']]],
+  22: [['Source', ['192.0.2.5','192.0.2.6']], ['Port', ['8080','80']]],
+  30: [['Default boot environment', ['default','before-test']]]
+}
+function initialDemo(id, index){
+  if (!demoFields[id] || index === 4) return null
+  return {id, choices:demoFields[id].map(()=>id===6 ? index : id===13 && index===1 ? 2 : 0), running:'default', action:''}
+}
+function exampleFor(model){
+  const {id, choices, running, action}=model
+  const [a,b]=choices.map((choice,i)=>demoFields[id][i][1][choice])
+  if(id===6){
+    const stage=choices[0]
+    const [,,,note,command,result]=lessons[id].steps[stage]
+    const lines=lessons[id].steps[0][5].split('\n')
+    const paths=lines.filter(line=>line.startsWith('/'))
+    return {
+      summary:['Raw input','Only absolute paths','Count matching lines','Read the saved count'][stage],
+      command:command.replaceAll('¦','|')+(stage===3?' && cat count.txt':''),
+      output:[result,paths.join('\n'),String(paths.length),String(paths.length)][stage],
+      note, changesState:stage===3
+    }
+  }
+  if(id===13){
+    const local=a.startsWith('127.'), direct=a.startsWith('10.0.2.')
+    const iface=local?'lo0':'vtnet0'
+    return {
+      summary:local?'lo0 · loopback':direct?'vtnet0 · direct':'via 10.0.2.2 · default',
+      command:'route -n get '+a,
+      output:'route to: '+a+'\n'+(local||direct?'':'gateway: 10.0.2.2\n')+'interface: '+iface,
+      note:local?'The destination is this machine. Traffic stays on loopback.':direct?'The destination shares the local /24. No router is needed.':'No local prefix matches. The default gateway handles this address.'
+    }
+  }
+  if(id===22){
+    const allowed=a==='192.0.2.5' && b==='8080'
+    const verdict=allowed?'PASS':'BLOCK'
+    const why=allowed?'The later pass rule matches both fields.':a!=='192.0.2.5'&&b!=='8080'?'Neither source nor port matches the exception.':a!=='192.0.2.5'?'The source is outside the exception.':'The exception only permits port 8080.'
+    return {
+      summary:verdict,
+      command:`awk -v src="${a}" -v port=${b} 'BEGIN {
+  print src, port, (src == "192.0.2.5" && port == 8080 ? "PASS" : "BLOCK")
+}'`,
+      output:a+' '+b+' '+verdict,
+      note:why+' This models both inbound TCP rules in awk without loading PF.'
+    }
+  }
+  const flags=name=>((name===running?'N':'')+(name===a?'R':''))||'-'
+  const rows=demoFields[30][0][1].map(name=>name.padEnd(14)+flags(name).padEnd(8)+(name===running?'/':'-'))
+  const change=action==='select'
+  return {
+    summary:'Now · '+running+'   /   Next · '+a,
+    command:change?'bectl activate '+a+' && bectl list':'bectl list',
+    output:['BE            Active  Mountpoint',...rows].join('\n'),
+    note:change?'Activation changes the next boot (R). The running root (N) stays put until reboot.':action==='trial'?'The loader selected before-test for this boot only. Normal reboot uses R.':action==='reboot'?'Normal reboot started the configured default.':'Both environments exist in this simulation. Choose a default, then try a reboot.',
+    changesState:change
+  }
+}
+function demoTerminal(example){
+  const {command,output,note,changesState}=example
+  return `<div class="console live-terminal" aria-live="polite" aria-atomic="true">
+    <div>SIMULATED · ${changesState?'CHANGES STATE IF RUN':'EXAMPLE'}<button aria-label="Copy example" onclick="copyCode(this)">${icon('copy')}</button></div>
+    <code>${esc(command)}</code><pre>${esc(output)}</pre><small>${esc(note)}</small></div>`
+}
+function demoControls(model){
+  const fields=demoFields[model.id].map(([label,choices],i)=>
+    `<label>${label}<select aria-label="${label}" onchange="changeDemo('select',${i},this.selectedIndex)">${choices.map((option,j)=>`<option ${model.choices[i]===j?'selected':''}>${esc(option)}</option>`).join('')}</select></label>`
+  ).join('')
+  const titles={6:'Inspect the pipeline',13:'Route lookup · 10.0.2.15/24',22:'New inbound TCP to this host',30:'Trial boot into before-test'}
+  return `<div class="widget live-controls"><b>${titles[model.id]}</b><div class="versions">${fields}
+    <output>${esc(exampleFor(model).summary)}</output></div>
+    ${model.id===30?`<button onclick="changeDemo('trial')">Boot once</button><button onclick="changeDemo('reboot')">Normal reboot</button>`:''}</div>`
+}
+function changeDemo(action,field,value){
+  demo.action=action
+  if(action==='select') demo.choices[field]=value
+  if(action==='trial') demo.running='before-test'
+  if(action==='reboot') demo.running=demoFields[30][0][1][demo.choices[0]]
+  const example=exampleFor(demo)
+  document.querySelectorAll('.live-controls').forEach(root=>{
+    root.querySelectorAll('select').forEach((el,i)=>el.selectedIndex=demo.choices[i])
+    root.querySelector('output').textContent=example.summary
+    root.parentElement.querySelector('.live-terminal').outerHTML=demoTerminal(example)
+  })
 }
